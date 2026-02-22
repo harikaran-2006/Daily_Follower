@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Todo App with Categories</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    display: flex;
+    justify-content: center;
+    padding-top: 50px;
+  }
+  .container {
+    background: white;
+    padding: 20px;
+    width: 400px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+  h2 { text-align: center; margin-bottom: 20px; }
+
+  .input-group {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  input, select {
+    flex: 1;
+    padding: 8px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    outline: none;
+  }
+
+  button {
+    padding: 8px 12px;
+    border: none;
+    background: #28a745;
+    color: white;
+    cursor: pointer;
+    border-radius: 5px;
+  }
+
+  button:hover { background: #218838; }
+
+  .filters {
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .filters button {
+    background: #007bff;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  .filters button.active { background: #0056b3; }
+
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  li {
+    padding: 8px;
+    margin-bottom: 8px;
+    background: #f9f9f9;
+    border-radius: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  li.completed { text-decoration: line-through; color: gray; }
+
+  .delete-btn {
+    background: red;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 12px;
+    border: none;
+    cursor: pointer;
+  }
+
+  .delete-btn:hover { background: darkred; }
+
+  .category-badge {
+    background: #ffc107;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    margin-left: 5px;
+    color: black;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Todo App with Categories</h2>
+
+  <div class="input-group">
+    <input type="text" id="taskInput" placeholder="Enter a task">
+    <select id="categoryInput">
+      <option value="General">General</option>
+      <option value="Work">Work</option>
+      <option value="Personal">Personal</option>
+      <option value="Shopping">Shopping</option>
+    </select>
+    <button onclick="addTask()">Add</button>
+  </div>
+
+  <div class="filters">
+    <button onclick="setFilter('All')" class="active">All</button>
+    <button onclick="setFilter('Completed')">Completed</button>
+    <button onclick="setFilter('Pending')">Pending</button>
+    <button onclick="setFilter('Work')">Work</button>
+    <button onclick="setFilter('Personal')">Personal</button>
+    <button onclick="setFilter('Shopping')">Shopping</button>
+    <button onclick="setFilter('General')">General</button>
+  </div>
+
+  <ul id="taskList"></ul>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let currentFilter = "All";
+
+function saveTasks() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function renderTasks() {
+  const list = document.getElementById("taskList");
+  list.innerHTML = "";
+
+  tasks.forEach((task, index) => {
+    if (
+      currentFilter !== "All" &&
+      currentFilter !== "Completed" &&
+      currentFilter !== "Pending" &&
+      task.category !== currentFilter
+    ) return;
+
+    if (currentFilter === "Completed" && !task.completed) return;
+    if (currentFilter === "Pending" && task.completed) return;
+
+    const li = document.createElement("li");
+    li.textContent = task.text;
+
+    if (task.completed) li.classList.add("completed");
+
+    const categorySpan = document.createElement("span");
+    categorySpan.textContent = task.category;
+    categorySpan.className = "category-badge";
+    li.appendChild(categorySpan);
+
+    li.onclick = () => {
+      tasks[index].completed = !tasks[index].completed;
+      saveTasks();
+      renderTasks();
+    };
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "Delete";
+    deleteBtn.className = "delete-btn";
+    deleteBtn.onclick = (e) => {
+      e.stopPropagation();
+      tasks.splice(index, 1);
+      saveTasks();
+      renderTasks();
+    };
+
+    li.appendChild(deleteBtn);
+    list.appendChild(li);
+  });
+}
+
+function addTask() {
+  const input = document.getElementById("taskInput");
+  const category = document.getElementById("categoryInput").value;
+  const text = input.value.trim();
+
+  if (text === "") return;
+
+  tasks.push({ text, category, completed: false });
+  input.value = "";
+  saveTasks();
+  renderTasks();
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+  document.querySelectorAll(".filters button").forEach(btn => btn.classList.remove("active"));
+  event.target.classList.add("active");
+  renderTasks();
+}
+
+renderTasks();
+</script>
+
+</body>
+</html>
